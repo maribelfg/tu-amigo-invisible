@@ -7,7 +7,7 @@ enviar nada sin tu OK.
 ## Qué se acepta
 
 - **Arreglos:** algo que no funciona o que sale mal (un sorteo que no respeta una regla, un navegador donde falla). Cuenta cómo pasó.
-- **Mejoras del sorteo** que quepan en el archivo: lista de deseos de cada persona, recordatorio de la fecha, más
+- **Mejoras del sorteo** que quepan en el archivo: recordatorio de la fecha, deseos que no pasen por quien organiza, más
   accesibilidad.
 - **Textos más claros** en `AGENTS.md` o en el README, y casos que las instrucciones no prevén.
 
