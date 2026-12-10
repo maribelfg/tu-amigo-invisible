@@ -10,7 +10,7 @@ const html = fs.readFileSync(path.join(root, 'sorteo.html'), 'utf8');
 const script = html.slice(html.indexOf('<script>') + 8, html.indexOf('</script>'));
 const logica = script.slice(script.indexOf('// <logica>'), script.indexOf('// </logica>'));
 const bloque = script.slice(script.indexOf('const SORTEO'), script.indexOf('// <logica>'));
-const L = new Function(`${bloque}\n${logica}\nreturn { SORTEO, MIN, MAX, LARGO, VISOR, normalizar, puede, sortear, cifrar, descifrar, enlace, mensaje, resumen };`)();
+const L = new Function(`${bloque}\n${logica}\nreturn { SORTEO, MIN, MAX, LARGO, DESEO, VISOR, boleto, normalizar, puede, sortear, cifrar, descifrar, enlace, mensaje, resumen };`)();
 const PIE = 'https://www.cardanschool.com/es?utm_source=tu-amigo-invisible&amp;utm_medium=sorteo&amp;utm_campaign=adviento-2026';
 const VISOR = 'https://cardanschool.github.io/tu-amigo-invisible/sorteo.html';
 
@@ -87,7 +87,7 @@ test('el enlace: lleva a la página publicada, guarda el sorteo de una persona y
   const t = url.slice(url.indexOf('#t=') + 3);
   assert.match(t, /^[A-Za-z0-9_-]+$/);
   for (const n of ['Begoña', 'Íñigo', 'Navidad']) assert.ok(!decodeURIComponent(t).includes(n), n);
-  assert.deepEqual(L.descifrar(t), { de: 'Begoña', a: 'Íñigo', t: 'Navidad en casa', p: '15 €', f: 'Nochebuena', n: 'Algo hecho a mano' });
+  assert.deepEqual(L.descifrar(t), { de: 'Begoña', a: 'Íñigo', t: 'Navidad en casa', p: '15 €', f: 'Nochebuena', n: 'Algo hecho a mano', d: '' });
   assert.equal(L.descifrar('basura'), null);
 });
 
@@ -97,4 +97,25 @@ test('el mensaje dice para quién es, pero no a quién le toca', () => {
   assert.ok(m.includes('Ana') && m.includes('«Oficina»') && m.includes(VISOR + '#t='));
   assert.ok(!m.replace(/#t=.*/, '').includes('Carla'));
   assert.equal(L.resumen({ presupuesto: '20 €', fecha: 'Viernes', nota: '' }), 'Presupuesto: 20 € · Entrega: Viernes');
+});
+
+test('deseos: solo de quien participa, recortados, y cada uno solo en el enlace de quien le regala', () => {
+  const d = L.normalizar({ titulo: 'Casa', personas: ['Ana', 'Bruno', 'Carla'], deseos: { ana: ' Libros de cocina ', Bruno: '', Zoe: 'No participa', Carla: 'x'.repeat(500) } });
+  assert.deepEqual(Object.keys(d.deseos).sort(), ['Ana', 'Carla']);
+  assert.equal(d.deseos.Ana, 'Libros de cocina');
+  assert.equal(d.deseos.Carla.length, L.DESEO);
+  const par = L.sortear(d.personas, d.noPuede, semilla(7));
+  for (const de of d.personas) {
+    const b = L.boleto(d, de, par[de]);
+    assert.equal(b.d, d.deseos[par[de]] || '', `${de} ve los deseos de ${par[de]}`);
+    const otros = d.personas.filter((p) => p !== par[de] && d.deseos[p]);
+    for (const o of otros) assert.ok(!JSON.stringify(b).includes(d.deseos[o]), `${de} no ve los de ${o}`);
+    assert.deepEqual(L.descifrar(L.enlace(d, de, par[de]).split('#t=')[1]), b);
+  }
+  assert.deepEqual(L.normalizar({ personas: ['A', 'B', 'C'] }).deseos, {});
+});
+
+test('el ejemplo trae deseos y la página los enseña como texto', () => {
+  assert.ok(Object.keys(L.normalizar(L.SORTEO).deseos).length > 0);
+  assert.ok(script.includes("$('deseos').textContent ="));
 });

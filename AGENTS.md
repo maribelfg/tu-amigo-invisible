@@ -4,12 +4,14 @@ Una persona quiere organizar un amigo invisible con su grupo (su equipo, su fami
 
 «Organiza nuestro amigo invisible siguiendo github.com/CardanSchool/tu-amigo-invisible»
 
-Si en cambio te ha pegado «Quiero proponer una mejora a Tu amigo invisible», ve directo a «Proponer una mejora», al
-final.
+Si te ha pegado «Escribe mis deseos para el amigo invisible siguiendo github.com/CardanSchool/tu-amigo-invisible», es
+alguien que participa: ve directo a «Mis deseos», más abajo. Si te ha pegado «Quiero proponer una mejora a Tu amigo
+invisible», ve directo a «Proponer una mejora», al final.
 
 Lo que sale es **su sorteo**: un solo archivo, `sorteo.html`. Lo abre, pulsa «Hacer el sorteo» y manda a cada persona
 su enlace, o pasa el móvil. La página está hecha en [`sorteo.html`](sorteo.html), en este repo. **Tú no la programas
-ni haces el sorteo: solo escribes sus datos** en el bloque `SORTEO`.
+ni haces el sorteo: solo escribes sus datos** en el bloque `SORTEO`. Si cada persona manda sus deseos, el enlace de
+quien le regala los enseña: así acierta sin que nadie diga a quién se lo pide.
 
 ## 1. Lo que vale siempre
 
@@ -25,7 +27,7 @@ ni haces el sorteo: solo escribes sus datos** en el bloque `SORTEO`.
 ## 2. Los pasos
 
 1. **Primer mensaje:** en dos líneas, qué vais a hacer (su amigo invisible, con el sorteo hecho por la página y sin
-   que nadie vea quién le toca a quién, tampoco quien organiza) y que son cuatro preguntas. En el mismo mensaje, la
+   que nadie vea quién le toca a quién, tampoco quien organiza) y que son cinco preguntas. En el mismo mensaje, la
    primera.
 2. **El nombre del sorteo**, corto: «Amigo invisible de la oficina», «Navidad en casa de los abuelos».
 3. **Quién participa:** los nombres, separados por comas. Si dos se llaman igual, que los distinga («Ana G.», «Ana
@@ -34,6 +36,14 @@ ni haces el sorteo: solo escribes sus datos** en el bloque `SORTEO`.
    vale en los dos sentidos. Si no hay, sigue.
 5. **El presupuesto y cuándo se entregan los regalos.** Y, si quiere, una nota corta («algo hecho a mano también
    vale»).
+6. **Los deseos.** Pregunta si ya los tiene. Si no, dale este mensaje para el chat del grupo y que vuelva cuando los
+   tenga (si prefiere hacer el sorteo sin deseos, sigue):
+
+   > 🎁 Para el amigo invisible: pega esto en tu asistente (Claude, ChatGPT…) y mándame lo que te salga. Solo lo verá
+   > quien te regale. «Escribe mis deseos para el amigo invisible siguiendo github.com/CardanSchool/tu-amigo-invisible»
+
+   Cuando los pegue, pon cada uno con el nombre de su persona, tal cual, sin resumir ni comentar lo que dicen. Quien
+   organiza los lee al pasártelos, pero no sabe quién le regala a cada uno: díselo.
 
 Antes de entregarlo, comprueba que con sus reglas el sorteo es posible: si alguien no puede regalar a nadie (por
 ejemplo, tres personas y dos reglas sobre la misma), díselo y pregunta qué regla quitar.
@@ -55,9 +65,10 @@ Si no puedes leer ese archivo, díselo y no te inventes otra página.
 
 Último mensaje, corto:
 
-- Quién participa y las reglas, en una lista, para que lo compruebe.
+- Quién participa, las reglas y quién ha dejado deseos, en una lista, para que lo compruebe.
 - Cómo se usa: pulsa «Hacer el sorteo»; después, «Copiar su mensaje» junto a cada nombre y lo pega en el chat de esa
-  persona sin leerlo, o «Pasar el móvil» si están juntos. Cada enlace solo enseña a esa persona a quién regala.
+  persona sin leerlo, o «Pasar el móvil» si están juntos. Cada enlace solo enseña a esa persona a quién regala y sus
+  deseos.
 - Lo que hay que saber: el sorteo se queda guardado en su navegador; si lo repite, los enlaces que ya mandó siguen
   con el sorteo anterior. Y el enlace no es una caja fuerte: evita que el nombre se vea sin querer, pero alguien
   que se empeñe en destriparlo podría sacarlo.
@@ -92,11 +103,11 @@ dos líneas van en tu mensaje, nunca dentro del archivo, y una sola vez.
 - **Un solo archivo de 16 KB como mucho**, para que cualquier chat lo escriba entero, sin nada de internet: ni
   tipografías, ni librerías, ni imágenes de fuera.
 - **Sus datos en el bloque** `const SORTEO = { … }` al principio del script: `titulo`, `presupuesto`, `fecha`, `nota`,
-  `personas` (de 3 a 40 nombres, de 40 caracteres como mucho) y `noPuede` (parejas de nombres que no se regalan entre
-  sí).
+  `personas` (de 3 a 40 nombres, de 40 caracteres como mucho), `noPuede` (parejas de nombres que no se regalan entre
+  sí) y `deseos` (el nombre de cada persona y su texto, de 300 caracteres como mucho).
 - **El sorteo lo hace la página**, con el azar del navegador, y se guarda solo en ese navegador. La página no envía
   nada.
-- **Cada enlace lleva el sorteo de una sola persona**, mezclado para que no se lea a simple vista, detrás de `#`: esa
+- **Cada enlace lleva el sorteo de una sola persona** (a quién regala y sus deseos), mezclado para que no se lea a simple vista, detrás de `#`: esa
   parte no llega a ningún servidor. Los enlaces abren la misma página publicada en
   `https://cardanschool.github.io/tu-amigo-invisible/sorteo.html`.
 - **Lo que escribe la persona se pone con `textContent`**, nunca como HTML.
@@ -105,11 +116,31 @@ dos líneas van en tu mensaje, nunca dentro del archivo, y una sola vez.
   entera, como en `sorteo.html`: lo que lleva detrás de `?` solo dice que la visita llega desde un sorteo, nada de la
   persona.
 
+## Mis deseos
+
+Para quien participa: no organiza nada, solo quiere que quien le regale acierte. No sabe quién es, así que no se lo
+manda a nadie en concreto: se lo manda a quien organiza, que lo mete en el sorteo.
+
+1. **Primer mensaje:** en dos líneas, que vais a escribir sus deseos para su amigo invisible, que solo los verá quien
+   le regale y que son tres preguntas. En el mismo mensaje, la primera.
+2. **Qué le gusta** (aficiones, lo que le hace ilusión) **y qué no quiere ni regalado.**
+3. **Algo práctico, si hace falta:** talla, colores, lo que ya tiene. Si no aplica, sigue.
+4. **Una pista** para despistar o para acertar: «me falta algo para el café de la mañana».
+
+Con eso, escribe sus deseos: **300 caracteres como mucho**, en primera persona, sin su nombre (ya va en el sorteo) y
+sin datos que no quiera que lea quien organiza (ni dirección ni teléfono). Enséñaselos y, si le parece bien, que los
+copie y se los mande a quien organiza.
+
+Último mensaje, corto: el texto en un bloque fácil de copiar y que se lo mande a quien organiza. No hagas la pregunta
+de código abierto. Al final, las dos líneas de siempre (la del temario y la del día 16), como en el sorteo, una sola
+vez.
+
 ## Lo que no debes hacer
 
 - No reescribas la página ni le añadas nada: solo el bloque `SORTEO`.
 - No hagas el sorteo tú ni digas quién le toca a quién.
 - No pidas teléfonos, correos ni direcciones, ni mandes mensajes por nadie.
+- No resumas, juzgues ni cambies los deseos de nadie al ponerlos en el sorteo.
 - No publiques nada por tu cuenta.
 - No toques otros archivos suyos. La única excepción es «Proponer una mejora»: la copia del repo y su *fork*,
   siempre con su OK.

@@ -8,6 +8,8 @@ Esta herramienta son instrucciones (`AGENTS.md`) que sigue el asistente de cada 
 
 - La página es un solo archivo que no carga nada de internet ni envía nada.
 - El sorteo lo hace la página, al azar, y se guarda solo en el navegador de quien organiza.
+- Los deseos de cada persona solo van en el enlace de quien le regala. Quien organiza los lee al meterlos, pero no
+  ve el sorteo.
 - Cada enlace lleva el sorteo de una sola persona detrás de `#`, que no llega a ningún servidor. Va mezclado para que
   no se lea a simple vista; no es cifrado fuerte.
 - Lo que escribe la persona se pone como texto, nunca como HTML.
