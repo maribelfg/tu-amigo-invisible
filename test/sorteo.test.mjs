@@ -142,3 +142,9 @@ test('los enlaces abren la página desde la que se hizo el sorteo, o la de Carda
   const d = L.normalizar({ titulo: 'T', personas: ['A', 'B', 'C'] });
   assert.ok(L.enlace(d, 'A', 'B', 'https://otra.dir/s.html').startsWith('https://otra.dir/s.html#t='));
 });
+
+test('«Listo, devuelvo el móvil» quita el enlace de la dirección y vuelve a la lista', () => {
+  const i = script.indexOf("$('devolver').addEventListener");
+  const h = script.slice(i, script.indexOf('\n', i));
+  assert.ok(h.includes('history.replaceState(null, \'\', location.pathname + location.search)') && h.includes('location.reload()'));
+});
