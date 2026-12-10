@@ -27,7 +27,8 @@ Con el sorteo listo, ábrelo en tu navegador y:
    enseña a ella a quién regala y sus deseos.
 3. Si estáis juntos, **Pasar el móvil**: cada uno mira su nombre y lo oculta.
 
-Para ver cómo es, abre [`sorteo.html`](sorteo.html) en tu navegador: trae un sorteo de ejemplo con cinco personas.
+También puedes usarlo sin asistente: abre [la página](https://cardanschool.github.io/tu-amigo-invisible/sorteo.html),
+cambia el ejemplo por los nombres de tu grupo en el formulario y pulsa «Hacer el sorteo».
 
 ## Qué hay
 
