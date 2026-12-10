@@ -195,7 +195,7 @@ if (typeof document !== 'undefined') {
       $('ver').addEventListener('click', () => { $('nombre').hidden = false; $('deseos').hidden = false; $('hola').textContent = ticket.de + ', te toca regalar a:'; $('ver').hidden = true; $('tapar').hidden = false; });
       $('tapar').addEventListener('click', () => { $('nombre').hidden = true; $('deseos').hidden = true; $('hola').textContent = 'Oculto. Shhh.'; $('tapar').hidden = true; $('ver').hidden = false; });
       let enMano = false; try { enMano = sessionStorage.getItem('tu-amigo-invisible:movil') === '1'; } catch {}
-      if (enMano) { $('devolver').hidden = false; $('devolver').addEventListener('click', () => { try { sessionStorage.removeItem('tu-amigo-invisible:movil'); } catch {} location.hash = ''; }); }
+      if (enMano) { $('devolver').hidden = false; $('devolver').addEventListener('click', () => { try { sessionStorage.removeItem('tu-amigo-invisible:movil'); } catch {} history.replaceState(null, '', location.pathname + location.search); location.reload(); }); }
     }
   } else {
     const CAMPOS = ['titulo', 'presupuesto', 'fecha', 'nota', 'personas', 'noPuede', 'deseos'];
