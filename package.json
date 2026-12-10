@@ -1,0 +1,14 @@
+{
+  "name": "tu-amigo-invisible",
+  "version": "0.1.0",
+  "description": "El sorteo de tu amigo invisible en un solo archivo HTML que prepara tu asistente: nadie ve el sorteo entero, tampoco quien organiza.",
+  "license": "MIT",
+  "author": "Cardan School",
+  "homepage": "https://github.com/CardanSchool/tu-amigo-invisible#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/CardanSchool/tu-amigo-invisible.git" },
+  "keywords": ["amigo-invisible", "secret-santa", "ai-agents", "agents-md", "claude-code", "single-file", "no-dependencies"],
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test" }
+}

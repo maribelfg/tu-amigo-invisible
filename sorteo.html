@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tu amigo invisible</title>
+<style>
+:root{--fondo:#F7F5F1;--tinta:#1A1714;--suave:#6B6560;--linea:#DDD7CE;--acento:#C4693A;--caja:#FFFFFF}
+@media (prefers-color-scheme:dark){:root{--fondo:#1A1714;--tinta:#F7F5F1;--suave:#B5ADA4;--linea:#3A3530;--caja:#26221E}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 16px 32px}
+h1{font:700 clamp(28px,6vw,40px)/1.1 Georgia,"Times New Roman",serif;margin:0 0 8px}
+.datos{color:var(--suave);margin:0 0 20px}
+.datos b{color:var(--tinta)}
+.caja{background:var(--caja);border:1px solid var(--linea);border-radius:10px;padding:16px;margin:0 0 16px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--linea)}
+li:first-child{border-top:0}
+li .n{font-weight:600;margin-right:auto}
+li .ok{color:var(--suave);font-size:14px}
+button{font:600 15px system-ui,sans-serif;border-radius:6px;padding:9px 14px;cursor:pointer;border:1px solid var(--acento);background:transparent;color:var(--tinta)}
+button.si{background:var(--acento);color:#1A1714;border-color:var(--acento)}
+button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
+.grande{font:700 clamp(30px,8vw,48px)/1.15 Georgia,"Times New Roman",serif;margin:12px 0}
+#aviso{min-height:1.4em;font-weight:600}
+[hidden]{display:none!important}
+footer{margin-top:32px;color:var(--suave);font-size:13px}
+footer a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1 id="titulo"></h1>
+<p class="datos" id="datos"></p>
+<section id="organiza">
+  <div class="caja" id="antes">
+    <p>Personas: <b id="cuantas"></b>. <span id="reglas"></span></p>
+    <button class="si" id="sortear" type="button">Hacer el sorteo</button>
+  </div>
+  <div class="caja" id="despues" hidden>
+    <p>Sorteo hecho. Nadie lo ha visto, tampoco tú. Manda a cada persona su mensaje, o pasa el móvil para que lo vea aquí.</p>
+    <ul id="lista"></ul>
+    <p><button id="repetir" type="button">Repetir el sorteo</button></p>
+  </div>
+</section>
+<section id="secreto" class="caja" hidden>
+  <p id="hola"></p>
+  <p class="grande" id="nombre" hidden></p>
+  <button class="si" id="ver" type="button">Ver a quién le regalo</button>
+  <button id="tapar" type="button" hidden>Ocultar</button>
+  <button id="devolver" type="button" hidden>Listo, devuelvo el móvil</button>
+</section>
+<p id="aviso" aria-live="polite"></p>
+<footer>Hecho con Tu amigo invisible · Cardan School · <a href="https://www.cardanschool.com/es?utm_source=tu-amigo-invisible&amp;utm_medium=sorteo&amp;utm_campaign=adviento-2026">www.cardanschool.com</a></footer>
+</main>
+<script>
+// Vuestro sorteo. personas: los nombres, sin repetir. noPuede: parejas que no se regalan entre sí (en los dos sentidos).
+const SORTEO = {
+  titulo: 'Amigo invisible de la oficina',
+  presupuesto: '20 €',
+  fecha: 'Viernes 18 de diciembre, en la comida',
+  nota: 'Algo hecho a mano también vale',
+  personas: ['Ana', 'Bruno', 'Carla', 'Dani', 'Elena'],
+  noPuede: [['Ana', 'Bruno']],
+};
+
+// <logica> Sin DOM: la usan los tests.
+const MIN = 3, MAX = 40, LARGO = 40;
+const VISOR = 'https://cardanschool.github.io/tu-amigo-invisible/sorteo.html';
+const CLAVE = 'cardan-amigo-invisible';
+function normalizar(s) {
+  const limpio = (t, n = LARGO) => String(t ?? '').trim().replace(/\s+/g, ' ').slice(0, n);
+  const vistos = new Set(), repetidos = [];
+  const personas = [];
+  for (const p of Array.isArray(s && s.personas) ? s.personas : []) {
+    const n = limpio(p); if (!n) continue;
+    const k = n.toLocaleLowerCase('es');
+    if (vistos.has(k)) { repetidos.push(n); continue; }
+    vistos.add(k); personas.push(n);
+  }
+  const esta = (n) => personas.find((p) => p.toLocaleLowerCase('es') === limpio(n).toLocaleLowerCase('es'));
+  const noPuede = (Array.isArray(s && s.noPuede) ? s.noPuede : [])
+    .filter((x) => Array.isArray(x) && esta(x[0]) && esta(x[1]) && esta(x[0]) !== esta(x[1]))
+    .map(([a, b]) => [esta(a), esta(b)]);
+  return {
+    titulo: limpio(s && s.titulo, 60) || 'Nuestro amigo invisible',
+    presupuesto: limpio(s && s.presupuesto), fecha: limpio(s && s.fecha, 60), nota: limpio(s && s.nota, 80),
+    personas: personas.slice(0, MAX), noPuede, repetidos,
+  };
+}
+function puede(de, a, noPuede) {
+  return de !== a && !noPuede.some(([x, y]) => (x === de && y === a) || (x === a && y === de));
+}
+// Quién regala a quién: cada persona, a otra distinta, nadie se repite y se respeta noPuede. null si no hay forma.
+function sortear(personas, noPuede = [], azar = Math.random) {
+  const mezcla = (l) => { const c = [...l]; for (let i = c.length - 1; i > 0; i--) { const k = Math.floor(azar() * (i + 1)); [c[i], c[k]] = [c[k], c[i]]; } return c; };
+  const orden = mezcla(personas), usado = new Set(), par = {};
+  let pasos = 0;
+  const ir = (i) => {
+    if (i === orden.length) return true;
+    if (++pasos > 200000) return false;
+    for (const a of mezcla(personas)) {
+      if (usado.has(a) || !puede(orden[i], a, noPuede)) continue;
+      usado.add(a); par[orden[i]] = a;
+      if (ir(i + 1)) return true;
+      usado.delete(a); delete par[orden[i]];
+    }
+    return false;
+  };
+  return personas.length >= 2 && ir(0) ? par : null;
+}
+const b64 = (bytes) => { let s = ''; bytes.forEach((b) => { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const desb64 = (t) => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(s, (c) => c.charCodeAt(0)); };
+const mezclar = (bytes) => { const k = new TextEncoder().encode(CLAVE); return bytes.map((b, i) => b ^ k[i % k.length]); };
+// No es una caja fuerte: evita que el nombre se lea sin querer, en el enlace o en el chat.
+function cifrar(o) { return b64(mezclar(new TextEncoder().encode(JSON.stringify(o)))); }
+function descifrar(t) { try { return JSON.parse(new TextDecoder().decode(mezclar(desb64(t)))); } catch { return null; } }
+function enlace(datos, de, a) {
+  return VISOR + '#t=' + cifrar({ de, a, t: datos.titulo, p: datos.presupuesto, f: datos.fecha, n: datos.nota });
+}
+function mensaje(datos, de, a) {
+  return '🎁 ' + de + ', ya está el sorteo de «' + datos.titulo + '». Abre tu enlace para ver a quién le regalas (solo lo ves tú): ' + enlace(datos, de, a);
+}
+function resumen(d) {
+  return [d.presupuesto && 'Presupuesto: ' + d.presupuesto, d.fecha && 'Entrega: ' + d.fecha, d.nota].filter(Boolean).join(' · ');
+}
+// </logica>
+
+if (typeof document !== 'undefined') {
+  const $ = (id) => document.getElementById(id);
+  const avisar = (t) => { $('aviso').textContent = t; };
+  const ticket = location.hash.startsWith('#t=') ? descifrar(location.hash.slice(3)) : null;
+  if (location.hash.startsWith('#t=')) {
+    $('organiza').hidden = true; $('secreto').hidden = false;
+    if (!ticket || !ticket.de || !ticket.a) { $('hola').textContent = 'Este enlace no se puede leer. Pide a quien organiza que te lo vuelva a mandar.'; $('ver').hidden = true; }
+    else {
+      document.title = ticket.t + ' · Tu amigo invisible';
+      $('titulo').textContent = ticket.t;
+      $('datos').textContent = resumen({ presupuesto: ticket.p, fecha: ticket.f, nota: ticket.n });
+      $('hola').textContent = 'Hola, ' + ticket.de + '. Comprueba que nadie mira tu pantalla y pulsa el botón.';
+      $('nombre').textContent = ticket.a;
+      $('ver').addEventListener('click', () => { $('nombre').hidden = false; $('hola').textContent = ticket.de + ', te toca regalar a:'; $('ver').hidden = true; $('tapar').hidden = false; });
+      $('tapar').addEventListener('click', () => { $('nombre').hidden = true; $('hola').textContent = 'Oculto. Shhh.'; $('tapar').hidden = true; $('ver').hidden = false; });
+      let enMano = false; try { enMano = sessionStorage.getItem('tu-amigo-invisible:movil') === '1'; } catch {}
+      if (enMano) { $('devolver').hidden = false; $('devolver').addEventListener('click', () => { try { sessionStorage.removeItem('tu-amigo-invisible:movil'); } catch {} location.hash = ''; }); }
+    }
+  } else {
+    const d = normalizar(SORTEO);
+    const guardado = 'tu-amigo-invisible:' + d.titulo;
+    document.title = d.titulo + ' · Tu amigo invisible';
+    $('titulo').textContent = d.titulo;
+    $('datos').textContent = resumen(d);
+    $('cuantas').textContent = d.personas.join(', ');
+    $('reglas').textContent = d.noPuede.length ? 'No se regalan entre sí: ' + d.noPuede.map((p) => p.join(' y ')).join('; ') + '.' : '';
+    if (d.repetidos.length) avisar('Hay nombres repetidos y solo cuentan una vez: ' + d.repetidos.join(', ') + '.');
+    let par = null;
+    try { par = JSON.parse(localStorage.getItem(guardado) || 'null'); } catch {}
+    if (par && !d.personas.every((p) => par[p])) par = null;
+    const copiar = async (t, quien) => {
+      try { await navigator.clipboard.writeText(t); avisar('Copiado el mensaje de ' + quien + '. Pégalo en su chat sin leerlo.'); }
+      catch { avisar('Este navegador no deja copiar. Descarga el archivo y ábrelo en tu navegador.'); }
+    };
+    const pintar = () => {
+      $('antes').hidden = !!par; $('despues').hidden = !par;
+      const ul = $('lista'); ul.textContent = '';
+      if (!par) return;
+      d.personas.forEach((p) => {
+        const li = document.createElement('li');
+        const n = document.createElement('span'); n.className = 'n'; n.textContent = p;
+        const c = document.createElement('button'); c.type = 'button'; c.textContent = 'Copiar su mensaje';
+        c.addEventListener('click', () => copiar(mensaje(d, p, par[p]), p));
+        const v = document.createElement('button'); v.type = 'button'; v.textContent = 'Pasar el móvil';
+        v.addEventListener('click', () => { if (!confirm('Dale el móvil a ' + p + '. ¿Eres ' + p + '?')) return; try { sessionStorage.setItem('tu-amigo-invisible:movil', '1'); } catch {} location.hash = 't=' + cifrar({ de: p, a: par[p], t: d.titulo, p: d.presupuesto, f: d.fecha, n: d.nota }); });
+        li.append(n, c, v); ul.append(li);
+      });
+    };
+    $('sortear').addEventListener('click', () => {
+      if (d.personas.length < MIN) return avisar('Hacen falta al menos ' + MIN + ' personas.');
+      par = sortear(d.personas, d.noPuede, () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
+      if (!par) return avisar('Con esas reglas no sale ningún sorteo posible. Quita alguna de «no se regalan entre sí».');
+      try { localStorage.setItem(guardado, JSON.stringify(par)); } catch {}
+      avisar(''); pintar();
+    });
+    $('repetir').addEventListener('click', () => {
+      if (!confirm('Si ya has mandado mensajes, esos enlaces seguirán con el sorteo anterior. ¿Repetir?')) return;
+      par = null; try { localStorage.removeItem(guardado); } catch {}
+      pintar(); $('sortear').click();
+    });
+    addEventListener('hashchange', () => location.reload());
+    pintar();
+  }
+}
+</script>
+</body>
+</html>
