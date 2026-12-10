@@ -10,7 +10,8 @@ invisible», ve directo a «Proponer una mejora», al final.
 
 Lo que sale es **su sorteo**: un solo archivo, `sorteo.html`. Lo abre, pulsa «Hacer el sorteo» y manda a cada persona
 su enlace, o pasa el móvil. La página está hecha en [`sorteo.html`](sorteo.html), en este repo. **Tú no la programas
-ni haces el sorteo: solo escribes sus datos** en el bloque `SORTEO`. Si cada persona manda sus deseos, el enlace de
+ni haces el sorteo: solo escribes sus datos** en el bloque `SORTEO`, y la página sale con el formulario ya relleno
+(lo puede cambiar ahí mismo antes de sortear). Si cada persona manda sus deseos, el enlace de
 quien le regala los enseña: así acierta sin que nadie diga a quién se lo pide.
 
 ## 1. Lo que vale siempre
@@ -67,7 +68,7 @@ Si no puedes leer ese archivo, díselo y no te inventes otra página.
 
 - Quién participa, las reglas y quién ha dejado deseos, en una lista, para que lo compruebe.
 - Cómo se usa: pulsa «Hacer el sorteo»; después, «Copiar su mensaje» junto a cada nombre y lo pega en el chat de esa
-  persona sin leerlo, o «Pasar el móvil» si están juntos. Cada enlace solo enseña a esa persona a quién regala y sus
+  persona sin leerlo, o «Pasar el móvil» si están juntos. Si quiere cambiar algo antes, lo cambia en el formulario. Cada enlace solo enseña a esa persona a quién regala y sus
   deseos.
 - Lo que hay que saber: el sorteo se queda guardado en su navegador; si lo repite, los enlaces que ya mandó siguen
   con el sorteo anterior. Y el enlace no es una caja fuerte: evita que el nombre se vea sin querer, pero alguien
@@ -108,8 +109,8 @@ dos líneas van en tu mensaje, nunca dentro del archivo, y una sola vez.
 - **El sorteo lo hace la página**, con el azar del navegador, y se guarda solo en ese navegador. La página no envía
   nada.
 - **Cada enlace lleva el sorteo de una sola persona** (a quién regala y sus deseos), mezclado para que no se lea a simple vista, detrás de `#`: esa
-  parte no llega a ningún servidor. Los enlaces abren la misma página publicada en
-  `https://cardanschool.github.io/tu-amigo-invisible/sorteo.html`.
+  parte no llega a ningún servidor. Los enlaces abren la misma página: la dirección desde la que se hizo el sorteo
+  si está publicada en internet y, si se abrió como archivo, `https://cardanschool.github.io/tu-amigo-invisible/sorteo.html`.
 - **Lo que escribe la persona se pone con `textContent`**, nunca como HTML.
 - **En el pie**, sin cambiarlo: `Hecho con Tu amigo invisible · Cardan School · www.cardanschool.com`. La dirección
   enlaza a `https://www.cardanschool.com/es?utm_source=tu-amigo-invisible&utm_medium=sorteo&utm_campaign=adviento-2026`,

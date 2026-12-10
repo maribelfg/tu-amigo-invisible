@@ -10,7 +10,7 @@ const html = fs.readFileSync(path.join(root, 'sorteo.html'), 'utf8');
 const script = html.slice(html.indexOf('<script>') + 8, html.indexOf('</script>'));
 const logica = script.slice(script.indexOf('// <logica>'), script.indexOf('// </logica>'));
 const bloque = script.slice(script.indexOf('const SORTEO'), script.indexOf('// <logica>'));
-const L = new Function(`${bloque}\n${logica}\nreturn { SORTEO, MIN, MAX, LARGO, DESEO, VISOR, boleto, normalizar, puede, sortear, cifrar, descifrar, enlace, mensaje, resumen };`)();
+const L = new Function(`${bloque}\n${logica}\nreturn { SORTEO, MIN, MAX, LARGO, DESEO, VISOR, boleto, visor, deFormulario, aFormulario, normalizar, puede, sortear, cifrar, descifrar, enlace, mensaje, resumen };`)();
 const PIE = 'https://www.cardanschool.com/es?utm_source=tu-amigo-invisible&amp;utm_medium=sorteo&amp;utm_campaign=adviento-2026';
 const VISOR = 'https://cardanschool.github.io/tu-amigo-invisible/sorteo.html';
 
@@ -118,4 +118,27 @@ test('deseos: solo de quien participa, recortados, y cada uno solo en el enlace 
 test('el ejemplo trae deseos y la página los enseña como texto', () => {
   assert.ok(Object.keys(L.normalizar(L.SORTEO).deseos).length > 0);
   assert.ok(script.includes("$('deseos').textContent ="));
+});
+
+test('formulario: nombres por línea o con comas, parejas con «y» o coma, deseos de varias líneas', () => {
+  const f = { titulo: 'Casa', presupuesto: '15 €', fecha: 'Nochebuena', nota: '', personas: 'Ana-María\nBruno, Carla\n\n Dani ',
+    noPuede: 'Ana-María y Bruno\nCarla, Dani\nsolo una', deseos: 'Ana-María: Libros\nde cocina\nDani: Talla M' };
+  const d = L.normalizar(L.deFormulario(f));
+  assert.deepEqual(d.personas, ['Ana-María', 'Bruno', 'Carla', 'Dani']);
+  assert.deepEqual(d.noPuede, [['Ana-María', 'Bruno'], ['Carla', 'Dani']]);
+  assert.deepEqual(d.deseos, { 'Ana-María': 'Libros de cocina', Dani: 'Talla M' });
+});
+
+test('formulario: el ejemplo va y vuelve sin perder nada', () => {
+  const d = L.normalizar(L.SORTEO);
+  const vuelta = L.normalizar(L.deFormulario(L.aFormulario(d)));
+  for (const k of ['titulo', 'presupuesto', 'fecha', 'nota', 'personas', 'noPuede', 'deseos']) assert.deepEqual(vuelta[k], d[k], k);
+});
+
+test('los enlaces abren la página desde la que se hizo el sorteo, o la de Cardan School si es un archivo', () => {
+  assert.equal(L.visor({ protocol: 'https:', origin: 'https://maribelfg.github.io', pathname: '/tu-amigo-invisible/sorteo.html' }), 'https://maribelfg.github.io/tu-amigo-invisible/sorteo.html');
+  assert.equal(L.visor({ protocol: 'file:', origin: 'null', pathname: '/Users/x/sorteo.html' }), VISOR);
+  assert.equal(L.visor(undefined), VISOR);
+  const d = L.normalizar({ titulo: 'T', personas: ['A', 'B', 'C'] });
+  assert.ok(L.enlace(d, 'A', 'B', 'https://otra.dir/s.html').startsWith('https://otra.dir/s.html#t='));
 });

@@ -25,6 +25,9 @@ button.si{background:var(--acento);color:#1A1714;border-color:var(--acento)}
 button:focus-visible{outline:3px solid var(--acento);outline-offset:2px}
 .grande{font:700 clamp(30px,8vw,48px)/1.15 Georgia,"Times New Roman",serif;margin:12px 0}
 #aviso{min-height:1.4em;font-weight:600}
+label{display:block;margin:0 0 14px;font-weight:600;font-size:15px}
+label small{font-weight:400;color:var(--suave)}
+input,textarea{display:block;width:100%;margin-top:4px;font:16px/1.4 system-ui,sans-serif;padding:8px 10px;border:1px solid var(--linea);border-radius:6px;background:var(--fondo);color:var(--tinta)}
 [hidden]{display:none!important}
 footer{margin-top:32px;color:var(--suave);font-size:13px}
 footer a{color:inherit}
@@ -36,12 +39,18 @@ footer a{color:inherit}
 <p class="datos" id="datos"></p>
 <section id="organiza">
   <div class="caja" id="antes">
-    <p>Personas: <b id="cuantas"></b>. <span id="reglas"></span></p>
-    <p id="condeseos"></p>
+    <label>Nombre del sorteo <input id="f-titulo" maxlength="60"></label>
+    <label>Quién participa <small>(uno por línea)</small> <textarea id="f-personas" rows="6"></textarea></label>
+    <label>Quién no puede tocar con quién <small>(una pareja por línea: Ana y Bruno)</small> <textarea id="f-noPuede" rows="2"></textarea></label>
+    <label>Presupuesto <input id="f-presupuesto" maxlength="40"></label>
+    <label>Cuándo se entregan <input id="f-fecha" maxlength="60"></label>
+    <label>Nota <small>(si quieres)</small> <input id="f-nota" maxlength="80"></label>
+    <label>Deseos <small>(uno por línea: Ana: lo que le gustaría. Solo los ve quien le regala)</small> <textarea id="f-deseos" rows="4"></textarea></label>
     <button class="si" id="sortear" type="button">Hacer el sorteo</button>
   </div>
   <div class="caja" id="despues" hidden>
     <p>Sorteo hecho. Nadie lo ha visto, tampoco tú. Manda a cada persona su mensaje, o pasa el móvil para que lo vea aquí.</p>
+    <p id="condeseos"></p>
     <ul id="lista"></ul>
     <p><button id="repetir" type="button">Repetir el sorteo</button></p>
   </div>
@@ -133,11 +142,36 @@ function descifrar(t) { try { return JSON.parse(new TextDecoder().decode(mezclar
 function boleto(datos, de, a) {
   return { de, a, t: datos.titulo, p: datos.presupuesto, f: datos.fecha, n: datos.nota, d: (datos.deseos || {})[a] || '' };
 }
-function enlace(datos, de, a) {
-  return VISOR + '#t=' + cifrar(boleto(datos, de, a));
+// Los enlaces abren la página desde la que se hizo el sorteo si está publicada; si es un archivo, la de Cardan School.
+function visor(loc) { return loc && /^https?:$/.test(loc.protocol) ? loc.origin + loc.pathname : VISOR; }
+function enlace(datos, de, a, base = VISOR) {
+  return base + '#t=' + cifrar(boleto(datos, de, a));
 }
-function mensaje(datos, de, a) {
-  return '🎁 ' + de + ', ya está el sorteo de «' + datos.titulo + '». Abre tu enlace para ver a quién le regalas (solo lo ves tú): ' + enlace(datos, de, a);
+function mensaje(datos, de, a, base = VISOR) {
+  return '🎁 ' + de + ', ya está el sorteo de «' + datos.titulo + '». Abre tu enlace para ver a quién le regalas (solo lo ves tú): ' + enlace(datos, de, a, base);
+}
+// Del formulario al sorteo y al revés. Deseos: «Nombre: texto»; una línea sin «:» sigue el deseo de la anterior.
+const lineas = (t) => String(t ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+function deFormulario(f) {
+  const deseos = {}; let ultimo = null;
+  for (const l of lineas(f.deseos)) {
+    const i = l.indexOf(':');
+    if (i > 0) { ultimo = l.slice(0, i).trim(); deseos[ultimo] = l.slice(i + 1).trim(); }
+    else if (ultimo) deseos[ultimo] += ' ' + l;
+  }
+  return {
+    titulo: f.titulo, presupuesto: f.presupuesto, fecha: f.fecha, nota: f.nota,
+    personas: lineas(f.personas).flatMap((l) => l.split(',')),
+    noPuede: lineas(f.noPuede).map((l) => l.split(/\s+y\s+|\s*,\s*/i)).filter((x) => x.length === 2),
+    deseos,
+  };
+}
+function aFormulario(d) {
+  return {
+    titulo: d.titulo, presupuesto: d.presupuesto, fecha: d.fecha, nota: d.nota,
+    personas: d.personas.join('\n'), noPuede: d.noPuede.map((x) => x.join(' y ')).join('\n'),
+    deseos: Object.entries(d.deseos).map(([k, v]) => k + ': ' + v).join('\n'),
+  };
 }
 function resumen(d) {
   return [d.presupuesto && 'Presupuesto: ' + d.presupuesto, d.fecha && 'Entrega: ' + d.fecha, d.nota].filter(Boolean).join(' · ');
@@ -164,48 +198,54 @@ if (typeof document !== 'undefined') {
       if (enMano) { $('devolver').hidden = false; $('devolver').addEventListener('click', () => { try { sessionStorage.removeItem('tu-amigo-invisible:movil'); } catch {} location.hash = ''; }); }
     }
   } else {
-    const d = normalizar(SORTEO);
-    const guardado = 'tu-amigo-invisible:' + d.titulo;
-    document.title = d.titulo + ' · Tu amigo invisible';
-    $('titulo').textContent = d.titulo;
-    $('datos').textContent = resumen(d);
-    $('cuantas').textContent = d.personas.join(', ');
-    $('reglas').textContent = d.noPuede.length ? 'No se regalan entre sí: ' + d.noPuede.map((p) => p.join(' y ')).join('; ') + '.' : '';
-    const sin = d.personas.filter((p) => !d.deseos[p]);
-    $('condeseos').textContent = 'Han dejado deseos ' + (d.personas.length - sin.length) + ' de ' + d.personas.length + (sin.length ? '. Sin deseos: ' + sin.join(', ') + '.' : '.');
-    if (d.repetidos.length) avisar('Hay nombres repetidos y solo cuentan una vez: ' + d.repetidos.join(', ') + '.');
-    let par = null;
-    try { par = JSON.parse(localStorage.getItem(guardado) || 'null'); } catch {}
-    if (par && !d.personas.every((p) => par[p])) par = null;
+    const CAMPOS = ['titulo', 'presupuesto', 'fecha', 'nota', 'personas', 'noPuede', 'deseos'];
+    const guardado = 'tu-amigo-invisible';
+    let est = null;
+    try { est = JSON.parse(localStorage.getItem(guardado) || 'null'); } catch {}
+    if (!est || !est.f) est = { f: aFormulario(normalizar(SORTEO)), par: null };
+    let d, par = est.par;
+    const guardar = () => { try { localStorage.setItem(guardado, JSON.stringify({ f: est.f, par })); } catch {} };
+    const leer = () => { CAMPOS.forEach((k) => { est.f[k] = $('f-' + k).value; }); d = normalizar(deFormulario(est.f)); };
+    CAMPOS.forEach((k) => { const c = $('f-' + k); c.value = est.f[k] || ''; c.addEventListener('input', () => { leer(); cabecera(); guardar(); }); });
+    const cabecera = () => {
+      document.title = d.titulo + ' · Tu amigo invisible';
+      $('titulo').textContent = d.titulo;
+      $('datos').textContent = resumen(d);
+    };
+    leer();
+    if (par && !(d.personas.length && d.personas.every((p) => par[p]))) par = null;
     const copiar = async (t, quien) => {
       try { await navigator.clipboard.writeText(t); avisar('Copiado el mensaje de ' + quien + '. Pégalo en su chat sin leerlo.'); }
       catch { avisar('Este navegador no deja copiar. Descarga el archivo y ábrelo en tu navegador.'); }
     };
     const pintar = () => {
+      cabecera();
       $('antes').hidden = !!par; $('despues').hidden = !par;
       const ul = $('lista'); ul.textContent = '';
       if (!par) return;
+      const sin = d.personas.filter((p) => !d.deseos[p]);
+      $('condeseos').textContent = 'Han dejado deseos ' + (d.personas.length - sin.length) + ' de ' + d.personas.length + (sin.length ? '. Sin deseos: ' + sin.join(', ') + '.' : '.');
       d.personas.forEach((p) => {
         const li = document.createElement('li');
         const n = document.createElement('span'); n.className = 'n'; n.textContent = p;
         const c = document.createElement('button'); c.type = 'button'; c.textContent = 'Copiar su mensaje';
-        c.addEventListener('click', () => copiar(mensaje(d, p, par[p]), p));
+        c.addEventListener('click', () => copiar(mensaje(d, p, par[p], visor(location)), p));
         const v = document.createElement('button'); v.type = 'button'; v.textContent = 'Pasar el móvil';
         v.addEventListener('click', () => { if (!confirm('Dale el móvil a ' + p + '. ¿Eres ' + p + '?')) return; try { sessionStorage.setItem('tu-amigo-invisible:movil', '1'); } catch {} location.hash = 't=' + cifrar(boleto(d, p, par[p])); });
         li.append(n, c, v); ul.append(li);
       });
     };
     $('sortear').addEventListener('click', () => {
+      leer();
+      if (d.repetidos.length) return avisar('Hay nombres repetidos: ' + d.repetidos.join(', ') + '. Distínguelos («Ana G.», «Ana M.»).');
       if (d.personas.length < MIN) return avisar('Hacen falta al menos ' + MIN + ' personas.');
       par = sortear(d.personas, d.noPuede, () => crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
-      if (!par) return avisar('Con esas reglas no sale ningún sorteo posible. Quita alguna de «no se regalan entre sí».');
-      try { localStorage.setItem(guardado, JSON.stringify(par)); } catch {}
-      avisar(''); pintar();
+      if (!par) return avisar('Con esas reglas no sale ningún sorteo posible. Quita alguna pareja de «no puede tocar con quién».');
+      guardar(); avisar(''); pintar(); scrollTo(0, 0);
     });
     $('repetir').addEventListener('click', () => {
-      if (!confirm('Si ya has mandado mensajes, esos enlaces seguirán con el sorteo anterior. ¿Repetir?')) return;
-      par = null; try { localStorage.removeItem(guardado); } catch {}
-      pintar(); $('sortear').click();
+      if (!confirm('Si ya has mandado mensajes, esos enlaces seguirán con el sorteo anterior. ¿Volver a los datos y repetir?')) return;
+      par = null; guardar(); avisar(''); pintar();
     });
     addEventListener('hashchange', () => location.reload());
     pintar();
